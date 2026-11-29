@@ -1,35 +1,143 @@
-public class Main {
-    public static void main(String[] args) throws Exception {
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 
-        LibraryDAO dao = new LibraryDAO();
+public class LibraryDAO {
 
-        Book b1 = new Book(101, "Java Programming", "James Gosling", 5);
-        Book b2 = new Book(102, "Python Basics", "Guido van Rossum", 3);
-        Book b3 = new Book(103, "Database Systems", "Korth", 2);
+    public void addBook(Book b) throws Exception {
+        Connection con = DBConnection.getConnection();
 
-        dao.addBook(b1);
-        dao.addBook(b2);
-        dao.addBook(b3);
+        String query = "INSERT INTO books VALUES (?, ?, ?, ?)";
+        PreparedStatement ps = con.prepareStatement(query);
 
-        LibraryMember m1 = new StudentMember(1, "Ravi");
-        LibraryMember m2 = new FacultyMember(2, "Priya");
+        ps.setInt(1, b.getBookId());
+        ps.setString(2, b.getBookName());
+        ps.setString(3, b.getAuthor());
+        ps.setInt(4, b.getAvailableCopies());
 
-        dao.registerMember(m1);
-        dao.registerMember(m2);
+        ps.executeUpdate();
+        System.out.println("Book added successfully");
 
-        System.out.println("\nAll Books:");
-        dao.displayBooks();
+        ps.close();
+        con.close();
+    }
 
-        System.out.println("\nSearch Book:");
-        dao.searchBook(101);
+    public void displayBooks() throws Exception {
+        Connection con = DBConnection.getConnection();
 
-        System.out.println("\nIssue Book:");
-        dao.issueBook(101);
+        String query = "SELECT * FROM books";
+        PreparedStatement ps = con.prepareStatement(query);
+        ResultSet rs = ps.executeQuery();
 
-        System.out.println("\nReturn Book:");
-        dao.returnBook(102);
+        while (rs.next()) {
+            display(rs);
+        }
 
-        System.out.println("\nAvailable Books:");
-        dao.displayAvailableBooks();
+        rs.close();
+        ps.close();
+        con.close();
+    }
+
+    public void searchBook(int id) throws Exception {
+        Connection con = DBConnection.getConnection();
+
+        String query = "SELECT * FROM books WHERE bookId = ?";
+        PreparedStatement ps = con.prepareStatement(query);
+        ps.setInt(1, id);
+
+        ResultSet rs = ps.executeQuery();
+
+        if (rs.next()) {
+            display(rs);
+        } else {
+            System.out.println("Book not found");
+        }
+
+        rs.close();
+        ps.close();
+        con.close();
+    }
+
+    public void registerMember(LibraryMember m) throws Exception {
+        Connection con = DBConnection.getConnection();
+
+        String query = "INSERT INTO members VALUES (?, ?, ?)";
+        PreparedStatement ps = con.prepareStatement(query);
+
+        ps.setInt(1, m.getMemberId());
+        ps.setString(2, m.getMemberName());
+        ps.setString(3, m.getMemberType());
+
+        ps.executeUpdate();
+
+        System.out.println(m.getMemberType() + " registered successfully");
+        System.out.println("Borrow Limit: " + m.calculateBorrowLimit());
+
+        ps.close();
+        con.close();
+    }
+
+    public void issueBook(int id) throws Exception {
+        Connection con = DBConnection.getConnection();
+
+        String query = "UPDATE books SET availableCopies = availableCopies - 1 WHERE bookId = ? AND availableCopies > 0";
+        PreparedStatement ps = con.prepareStatement(query);
+
+        ps.setInt(1, id);
+
+        int rows = ps.executeUpdate();
+
+        if (rows > 0)
+            System.out.println("Book issued successfully");
+        else
+            System.out.println("Book not available");
+
+        ps.close();
+        con.close();
+    }
+
+    public void returnBook(int id) throws Exception {
+        Connection con = DBConnection.getConnection();
+
+        String query = "UPDATE books SET availableCopies = availableCopies + 1 WHERE bookId = ?";
+        PreparedStatement ps = con.prepareStatement(query);
+
+        ps.setInt(1, id);
+
+        int rows = ps.executeUpdate();
+
+        if (rows > 0)
+            System.out.println("Book returned successfully");
+        else
+            System.out.println("Book not found");
+
+        ps.close();
+        con.close();
+    }
+
+    public void displayAvailableBooks() throws Exception {
+        Connection con = DBConnection.getConnection();
+
+        String query = "SELECT * FROM books WHERE availableCopies > 0";
+        PreparedStatement ps = con.prepareStatement(query);
+        ResultSet rs = ps.executeQuery();
+
+        System.out.println("Available Books:");
+
+        while (rs.next()) {
+            display(rs);
+        }
+
+        rs.close();
+        ps.close();
+        con.close();
+    }
+
+    private void display(ResultSet rs) throws Exception {
+        System.out.println("Book ID: " + rs.getInt("bookId"));
+        System.out.println("Book Name: " + rs.getString("bookName"));
+        System.out.println("Author: " + rs.getString("author"));
+        System.out.println("Available Copies: " + rs.getInt("availableCopies"));
+        System.out.println("----------------------");
     }
 }
